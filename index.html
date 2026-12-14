@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кафе «БАДИС» — Меню, AI-фото и КБЖУ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            emeraldbrand: {
+              50: '#eef7f3',
+              100: '#d4ece1',
+              500: '#25825b',
+              600: '#1E6B4B',
+              700: '#17543b',
+            },
+            terra: {
+              50: '#fdf3ec',
+              100: '#fae2d1',
+              500: '#e27b38',
+              600: '#D96B27',
+              700: '#b8561b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8F7F4;
+      color: #1C1B18;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    button, a, input, select { -webkit-tap-highlight-color: transparent; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #eceae4 25%, #f5f4f0 50%, #eceae4 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in { animation: fadeIn 0.18s ease-out forwards; }
+
+    .card-shadow {
+      box-shadow: 0 2px 10px rgba(28, 27, 24, 0.05), 0 1px 2px rgba(28, 27, 24, 0.04);
+    }
+    .card-shadow:hover {
+      box-shadow: 0 8px 24px rgba(28, 27, 24, 0.08), 0 2px 6px rgba(28, 27, 24, 0.04);
+    }
+  </style>
+</head>
+<body class="font-sans pb-32">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-[#F8F7F4]/95 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-5xl mx-auto px-4 pt-3 pb-2.5">
+      <!-- Top Row -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 leading-tight truncate">
+            КАФЕ «БАДИС»
+          </h1>
+          <p class="text-xs text-stone-500 font-medium">Меню • 11 декабря • без спецобеда</p>
+        </div>
+        <button id="btnOpenAiModal" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-terra-50 border border-terra-100 text-xs font-bold text-terra-700 hover:bg-terra-100 active:scale-95 transition">
+          <span>✨</span>
+          <span>AI-фото</span>
+          <span id="headerAiBadge" class="ml-0.5 px-1.5 py-0.5 rounded-md bg-terra-600 text-white text-[10px] font-extrabold">0/61</span>
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div class="mt-2.5 relative">
+        <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Поиск по названию, составу или заметкам..." class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emeraldbrand-600/25 focus:border-emeraldbrand-600 transition" />
+        <button id="clearSearch" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 text-xs font-bold">✕</button>
+      </div>
+
+      <!-- Category Tabs with Counts -->
+      <div id="categoryTabs" class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </header>
+
+  <!-- ==================== FILTERS & SORT ==================== -->
+  <section class="max-w-5xl mx-auto px-4 pt-3 pb-1">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div id="filterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full"></div>
+      <div class="ml-auto shrink-0">
+        <select id="sortSelect" class="text-xs font-semibold bg-white border border-stone-200/90 rounded-xl px-3 py-1.5 text-stone-700 focus:outline-none focus:ring-2 focus:ring-emeraldbrand-600/25 cursor-pointer">
+          <option value="default">По умолчанию</option>
+          <option value="price_asc">Дешевле</option>
+          <option value="price_desc">Дороже</option>
+          <option value="protein_desc">Больше белка</option>
+          <option value="protein_value">Выгоднее по белку (г/100₽)</option>
+          <option value="kcal_asc">Меньше ккал</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-2 flex items-center justify-between text-[11px] text-stone-500 font-medium">
+      <span id="resultsCount">Показано: 61 из 61</span>
+      <span>КБЖУ ориентировочные</span>
+    </div>
+  </section>
+
+  <!-- ==================== DISHES GRID ==================== -->
+  <main class="max-w-5xl mx-auto px-4 py-3">
+    <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-14 px-4 bg-white rounded-[18px] card-shadow">
+      <div class="text-4xl mb-2">🍽️</div>
+      <h3 class="text-base font-bold text-stone-800">Ничего не найдено</h3>
+      <p class="text-xs text-stone-500 mt-1">Попробуй изменить запрос или сбросить фильтры.</p>
+      <button id="btnResetFilters" class="mt-4 px-5 py-2.5 rounded-xl bg-emeraldbrand-600 text-white text-xs font-bold hover:bg-emeraldbrand-700 active:scale-95 transition">
+        Сбросить фильтры
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== STICKY BOTTOM TRAY BAR ==================== -->
+  <div class="fixed bottom-0 inset-x-0 z-40 px-3 pb-3 pt-2 pointer-events-none">
+    <div class="max-w-xl mx-auto pointer-events-auto space-y-1.5">
+      <!-- Smart Pairing Hint ("К гарниру" in tray without "Гарнир") -->
+      <div id="garnishHintBar" class="hidden w-full rounded-2xl bg-terra-50 border border-terra-100 shadow-md px-3.5 py-2 flex items-center justify-between gap-2 animate-fade-in">
+        <span class="text-xs font-semibold text-terra-700 truncate">🍚 Выбрано второе без гарнира</span>
+        <button id="btnGoToGarnish" class="shrink-0 px-3 py-1.5 rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-[11px] font-bold active:scale-95 transition">
+          + Подобрать гарнир
+        </button>
+      </div>
+
+      <!-- Main Tray Bar -->
+      <div id="stickyTrayBar" class="w-full rounded-2xl bg-white border border-stone-200/90 shadow-xl px-4 py-3 flex items-center justify-between gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TRAY DRAWER MODAL ==================== -->
+  <div id="trayModal" class="fixed inset-0 z-50 hidden">
+    <div id="trayBackdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] animate-fade-in"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col animate-slide-up overflow-hidden">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <div class="w-10 h-1.5 rounded-full bg-stone-300"></div>
+      </div>
+
+      <div class="px-5 py-3 border-b border-stone-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-stone-900">Мой поднос</h2>
+          <p id="trayWeightLabel" class="text-xs text-stone-500">Общий вес: 0 г</p>
+        </div>
+        <button id="btnCloseTray" class="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center font-bold hover:bg-stone-200">✕</button>
+      </div>
+
+      <!-- Smart Garnish Hint inside Drawer -->
+      <div id="drawerGarnishHint" class="hidden mx-5 mt-3 p-2.5 rounded-2xl bg-terra-50 border border-terra-100 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-terra-700">Не хватает гарнира к основному блюду</span>
+        <button id="btnDrawerGoGarnish" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-terra-600 text-white text-[11px] font-bold">+ Гарнир</button>
+      </div>
+
+      <div id="trayItemsList" class="flex-1 overflow-y-auto px-5 py-3 space-y-2.5"></div>
+
+      <div class="px-5 py-4 bg-[#F8F7F4] border-t border-stone-200/80 space-y-3">
+        <!-- Macro Ratio Bar -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span id="trayTotalKcal" class="text-stone-900">0 ккал</span>
+            <div class="flex items-center gap-2.5">
+              <span class="text-emeraldbrand-600">Б <span id="trayTotalP">0</span>г</span>
+              <span class="text-terra-600">Ж <span id="trayTotalF">0</span>г</span>
+              <span class="text-sky-600">У <span id="trayTotalC">0</span>г</span>
+            </div>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-stone-200 overflow-hidden flex">
+            <div id="barP" class="bg-emeraldbrand-600 h-full transition-all duration-300" style="width: 0%"></div>
+            <div id="barF" class="bg-terra-500 h-full transition-all duration-300" style="width: 0%"></div>
+            <div id="barC" class="bg-sky-500 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="macroPctLabel" class="flex justify-between text-[10px] text-stone-500 font-medium">
+            <span>Белки 0%</span><span>Жиры 0%</span><span>Углеводы 0%</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <span class="text-[11px] text-stone-500 block font-medium">Итого</span>
+            <span id="trayTotalPrice" class="text-2xl font-extrabold text-stone-900">0 ₽</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnClearTray" class="px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">Очистить</button>
+            <button id="btnCopyOrder" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emeraldbrand-600 hover:bg-emeraldbrand-700 active:scale-95 transition">📋 Скопировать</button>
+          </div>
+        </div>
+
+        <button id="btnRandomLunch" class="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>🎲</span>
+          <span>Собрать сытный обед до 500 ₽</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DISH DETAIL MODAL ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden">
+    <div id="detailBackdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] animate-fade-in"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col animate-slide-up overflow-hidden">
+      <div id="detailContent" class="overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BATCH AI PHOTO & BACKUP MODAL ==================== -->
+  <div id="aiModal" class="fixed inset-0 z-50 hidden">
+    <div id="aiBackdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] animate-fade-in"></div>
+    <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-md bg-white rounded-3xl shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">✨</span>
+          <h3 class="text-base font-extrabold text-stone-900">AI-фото и база</h3>
+        </div>
+        <button id="btnCloseAiModal" class="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-stone-600 leading-relaxed">
+        Каждое AI-фото сжимается и <strong>навсегда сохраняется в IndexedDB</strong> браузера. Можно сгенерировать всё на ПК и перенести на телефон через бэкап.
+      </p>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-2 gap-2 text-center">
+        <div class="p-3 rounded-2xl bg-[#F8F7F4]">
+          <div class="text-sm font-extrabold text-terra-600"><span id="aiStatAi">0</span> / 61</div>
+          <div class="text-[11px] text-stone-500 font-medium">Сохранено AI-фото</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#F8F7F4]">
+          <div class="text-sm font-extrabold text-stone-800" id="aiStatSize">0.00 МБ</div>
+          <div class="text-[11px] text-stone-500 font-medium">Занято в IndexedDB</div>
+        </div>
+      </div>
+
+      <!-- Progress & Live Preview -->
+      <div id="aiProgressWrap" class="hidden p-3 rounded-2xl bg-emeraldbrand-50 border border-emeraldbrand-100 space-y-2.5">
+        <div class="flex items-center gap-3">
+          <div id="aiLivePreview" class="w-16 h-11 rounded-xl bg-white overflow-hidden shrink-0 border border-emeraldbrand-100 flex items-center justify-center text-lg">
+            ⏳
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex justify-between text-xs font-bold text-emeraldbrand-700">
+              <span id="aiProgressCount">0 из 0</span>
+              <span id="aiProgressPct">0%</span>
+            </div>
+            <div id="aiProgressName" class="text-[11px] text-stone-600 truncate mt-0.5">Подготовка...</div>
+          </div>
+        </div>
+        <div class="h-2 w-full rounded-full bg-white overflow-hidden">
+          <div id="aiProgressBar" class="h-full bg-emeraldbrand-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Batch Action Buttons -->
+      <div class="space-y-2">
+        <button id="btnGenCurCat" class="w-full py-2.5 px-4 rounded-xl bg-emeraldbrand-600 hover:bg-emeraldbrand-700 text-white text-xs font-bold active:scale-[0.99] transition text-left flex items-center justify-between">
+          <span id="lblGenCurCat">✨ Сгенерировать для категории</span>
+          <span class="opacity-80">→</span>
+        </button>
+        <button id="btnGenMissingAll" class="w-full py-2.5 px-4 rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold active:scale-[0.99] transition text-left flex items-center justify-between">
+          <span id="lblGenMissingAll">🚀 Догенерировать все недостающие</span>
+          <span class="opacity-80">→</span>
+        </button>
+        <button id="btnRegenCurCat" class="w-full py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold active:scale-[0.99] transition text-left flex items-center justify-between">
+          <span id="lblRegenCurCat">🔄 Перегенерировать текущую категорию</span>
+          <span class="opacity-60">→</span>
+        </button>
+        <button id="btnStopAi" class="hidden w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+          ⏸ Пауза / Остановить (готовое сохранено)
+        </button>
+      </div>
+
+      <!-- Export / Import Backup -->
+      <div class="pt-3 border-t border-stone-100 space-y-2">
+        <div class="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Перенос между устройствами</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnExportBackup" class="py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold active:scale-95 transition">
+            💾 Скачать бэкап
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-800 text-xs font-bold text-center cursor-pointer active:scale-95 transition">
+            📂 Загрузить бэкап
+            <input id="inputImportBackup" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CATEGORIES & COMPLETE 61-ITEM MENU DATA
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'all', label: 'Все' },
+      { id: 'garnish_main', label: 'К гарниру' },
+      { id: 'garnish', label: 'Гарниры' },
+      { id: 'standalone', label: 'Самостоятельные' },
+      { id: 'soups', label: 'Первые' },
+      { id: 'salads', label: 'Салаты и закуски' },
+      { id: 'breakfast', label: 'Завтрак' }
+    ];
+
+    const CAT_LABELS = {
+      garnish_main: 'К гарниру',
+      garnish: 'Гарнир',
+      standalone: 'Самостоятельное',
+      soups: 'Первое',
+      salads: 'Салат / Закуска',
+      breakfast: 'Завтрак'
+    };
+
+    const STYLE_SUFFIX = ', realistic appetizing Russian cafe homemade food photography, natural daylight, 45-degree top-side angle, white ceramic plate on wooden table, no text, no watermark';
+
+    const MENU_DATA = [
+      // === К ГАРНИРУ (11) ===
+      { id: 'm_1', category: 'garnish_main', name: 'Зраза куриная с зеленым маслом и сыром', weightLabel: '120 г', weight: 120, price: 250, kcal: 320, p: 22, f: 21, c: 11, noMayo: true, emoji: '🍗',
+        desc: 'Филе куриное, масло сливочное, сыр, зелень, панировочные сухари.',
+        wiki: 'Зразы', commons: 'Chicken zrazy cutlet', aiPrompt: 'Golden breaded Russian chicken zrazy cutlet sliced open showing melted cheese and green herb butter filling with fresh dill' },
+      { id: 'm_2', category: 'garnish_main', name: 'Котлета по-Киевски', weightLabel: '110 г', weight: 110, price: 270, kcal: 350, p: 20, f: 25, c: 11, noMayo: true, emoji: '🍗',
+        desc: 'Куриное филе в хрустящей панировке с зелёным сливочным маслом внутри.',
+        wiki: 'Котлета по-киевски', commons: 'Chicken Kiev cutlet', aiPrompt: 'Crispy golden Chicken Kiev cutlet cut open with melted green herb butter oozing out and fresh dill garnish' },
+      { id: 'm_3', category: 'garnish_main', name: 'Котлета рубленая с соусом тар-тар', weightLabel: '110/30 г', weight: 140, price: 250, kcal: 360, p: 19, f: 27, c: 10, noMayo: false, emoji: '🥩',
+        desc: 'Сочная мясная котлета из свинины и говядины со специями и сливочно-огуречным соусом тар-тар.',
+        wiki: 'Котлета', commons: 'Russian meat cutlet kotleta', aiPrompt: 'Juicy pan-seared homemade Russian pork and beef cutlet served with a small dish of creamy tartar sauce and parsley' },
+      { id: 'm_4', category: 'garnish_main', name: 'Котлета пожарская с соусом тар-тар', weightLabel: '100/30 г', weight: 130, price: 250, kcal: 340, p: 18, f: 23, c: 15, noMayo: false, emoji: '🍗',
+        desc: 'Нежная куриная котлета со сливками в хрустящей панировке из белых сухариков + соус тар-тар.',
+        wiki: 'Пожарская котлета', commons: 'Pozharsky cutlet', aiPrompt: 'Authentic Russian Pozharsky chicken cutlet coated in crispy golden white bread cubes served with creamy tartar sauce' },
+      { id: 'm_5', category: 'garnish_main', name: 'Котлеты рыбные', weightLabel: '110 г', weight: 110, price: 230, kcal: 190, p: 17, f: 9, c: 10, noMayo: true, emoji: '🐟',
+        desc: 'Классические котлеты из филе трески со специями.',
+        wiki: null, commons: 'fish cake cutlet fried', aiPrompt: 'Two golden pan-fried cod fish cutlets garnished with lemon wedge and fresh dill' },
+      { id: 'm_6', category: 'garnish_main', name: 'Котлета рубленая из трески с соусом тар-тар', weightLabel: '100/30 г', weight: 130, price: 260, kcal: 260, p: 17, f: 17, c: 9, noMayo: false, emoji: '🐟',
+        desc: 'Рубленая котлета из филе трески со специями и зеленью + соус тар-тар.',
+        wiki: null, commons: 'fish patty tartar sauce', aiPrompt: 'Rustic chopped cod fish cutlet with visible herbs served with creamy tartar sauce and lemon slice' },
+      { id: 'm_7', category: 'garnish_main', name: 'Куриная грудка на гриле', weightLabel: '90/30/20 г', weight: 140, price: 250, kcal: 205, p: 26, f: 8, c: 6, noMayo: true, emoji: '🍗',
+        desc: 'Подрумяненное филе куриной грудки на гриле с соусом и свежей зеленью/овощами — отличный выбор для добора белка.',
+        wiki: null, commons: 'grilled chicken breast plate', aiPrompt: 'Juicy grilled chicken breast with golden grill marks, cherry tomatoes, fresh herbs and small sauce bowl' },
+      { id: 'm_8', category: 'garnish_main', name: 'Курица по-Венски', weightLabel: '110 г', weight: 110, price: 240, kcal: 270, p: 22, f: 18, c: 4, noMayo: false, emoji: '🍗',
+        desc: 'Куриное филе, запечённое под шапкой из помидоров, сыра и майонеза.',
+        wiki: null, commons: 'baked chicken cheese tomato', aiPrompt: 'Tender baked chicken fillet topped with sliced ripe tomatoes and melted golden browned cheese crust with herbs' },
+      { id: 'm_9', category: 'garnish_main', name: 'Паприкаш из говядины', weightLabel: '75/75 г', weight: 150, price: 330, kcal: 235, p: 18, f: 14, c: 9, noMayo: true, emoji: '🥘',
+        desc: 'Тушёная говядина в насыщенном томатно-перечном соусе с болгарским перцем и репчатым луком — отлично идёт с рисом, гречей или пюре.',
+        wiki: 'Паприкаш', commons: 'Beef paprikash goulash', aiPrompt: 'Rich braised beef paprikash with tender beef chunks, red bell peppers, onions and glossy paprika tomato sauce' },
+      { id: 'm_10', category: 'garnish_main', name: 'Свинина "Болгарская"', weightLabel: '120 г', weight: 120, price: 330, kcal: 360, p: 21, f: 29, c: 4, noMayo: false, emoji: '🥩',
+        desc: 'Ломтик свинины, запечённый с помидорами под майонезом и расплавленным сыром.',
+        wiki: 'Мясо по-французски', commons: 'baked pork cheese tomato', aiPrompt: 'Juicy baked pork chop topped with ripe tomato slices and bubbly golden melted cheese crust garnished with parsley' },
+      { id: 'm_11', category: 'garnish_main', name: 'Филе куриное "Прима"', weightLabel: '120 г', weight: 120, price: 250, kcal: 220, p: 26, f: 8, c: 10, noMayo: true, emoji: '🍗',
+        desc: 'Куриное филе в пикантной медово-горчичной глазури с дижонской горчицей и специями.',
+        wiki: null, commons: 'honey mustard chicken breast', aiPrompt: 'Glazed baked chicken breast fillet in golden honey Dijon mustard sauce with fresh herbs' },
+
+      // === ГАРНИРЫ (6) ===
+      { id: 'g_12', category: 'garnish', name: 'Греча', weightLabel: '150 г', weight: 150, price: 65, kcal: 165, p: 6, f: 2, c: 31, noMayo: true, emoji: '🍚',
+        desc: 'Рассыпчатая отварная гречневая каша — медленные углеводы.',
+        wiki: 'Гречневая каша', commons: 'Buckwheat kasha', aiPrompt: 'Fluffy cooked Russian buckwheat groats (grechka) with a small pat of melting butter and fresh parsley sprig' },
+      { id: 'g_13', category: 'garnish', name: 'Картофель запеченый с чесноком и зеленью', weightLabel: '120 г', weight: 120, price: 150, kcal: 180, p: 3, f: 7, c: 26, noMayo: true, emoji: '🥔',
+        desc: 'Румяные дольки картофеля, запечённые с чесночным маслом и свежей зеленью.',
+        wiki: null, commons: 'roasted potato wedges garlic herbs', aiPrompt: 'Crispy golden oven-roasted potato wedges tossed with garlic oil and fresh chopped dill' },
+      { id: 'g_14', category: 'garnish', name: 'Картофельное пюре', weightLabel: '150 г', weight: 150, price: 115, kcal: 165, p: 3, f: 6, c: 24, noMayo: true, emoji: '🥔',
+        desc: 'Нежное пюре из картофеля с молоком и сливочным маслом.',
+        wiki: 'Картофельное пюре', commons: 'Mashed potatoes butter', aiPrompt: 'Creamy velvety mashed potatoes with a swirl of melted butter and fresh dill' },
+      { id: 'g_15', category: 'garnish', name: 'Макароны отварные', weightLabel: '150 г', weight: 150, price: 65, kcal: 195, p: 6, f: 2, c: 38, noMayo: true, emoji: '🍝',
+        desc: 'Классические отварные макароны.',
+        wiki: 'Макаронные изделия', commons: 'boiled pasta penne butter', aiPrompt: 'Simple glossy boiled penne pasta tossed with a touch of butter and fresh parsley' },
+      { id: 'g_16', category: 'garnish', name: 'Макароны с сыром', weightLabel: '150/20 г', weight: 170, price: 75, kcal: 265, p: 11, f: 8, c: 38, noMayo: true, emoji: '🍝',
+        desc: 'Отварные макароны с тёртым расплавленным сыром.',
+        wiki: 'Макароны с сыром', commons: 'macaroni and cheese', aiPrompt: 'Warm boiled pasta topped with melted grated yellow cheese and a pinch of herbs' },
+      { id: 'g_17', category: 'garnish', name: 'Рис отварной', weightLabel: '150 г', weight: 150, price: 65, kcal: 185, p: 4, f: 1, c: 40, noMayo: true, emoji: '🍚',
+        desc: 'Рассыпчатый отварной белый рис.',
+        wiki: 'Рис', commons: 'cooked white rice bowl', aiPrompt: 'Fluffy steamed white rice served neatly with a small green herb leaf' },
+
+      // === САМОСТОЯТЕЛЬНЫЕ (5) ===
+      { id: 'st_18', category: 'standalone', name: 'Голубцы ленивые со сметаной', weightLabel: '250/20 г', weight: 270, price: 240, kcal: 330, p: 19, f: 15, c: 28, noMayo: true, emoji: '🥘',
+        desc: 'Сытное домашнее блюдо: тушёная капуста, рис, куриный фарш, лук, морковь, специи и ложка сметаны — гарнир не нужен.',
+        wiki: 'Голубцы', commons: 'Golubtsy cabbage rolls sour cream', aiPrompt: 'Russian lazy cabbage rolls (lenivye golubtsy) braised in light tomato sauce topped with fresh sour cream and dill' },
+      { id: 'st_19', category: 'standalone', name: 'Жаркое по-домашнему со свининой', weightLabel: '500 г', weight: 500, price: 360, kcal: 620, p: 28, f: 36, c: 46, noMayo: true, emoji: '🍲',
+        desc: 'Большая полновесная порция: томлёная свинина с картофелем, грибами, луком, морковью, сметаной и зеленью.',
+        wiki: 'Жаркое', commons: 'Pork potato mushroom stew', aiPrompt: 'Hearty Russian homestyle pork roast stew (zharkoye) with golden potatoes, mushrooms, carrots, herbs and rich gravy in a ceramic bowl' },
+      { id: 'st_20', category: 'standalone', name: 'Рыба "Деревенская"', weightLabel: '380 г', weight: 380, price: 390, kcal: 510, p: 31, f: 28, c: 34, noMayo: true, emoji: '🐟',
+        desc: 'Большая запеканка: жареная рыба, запечённая порционно в пышном омлете вместе с картофелем.',
+        wiki: null, commons: 'baked fish potato omelette casserole', aiPrompt: 'Rustic Russian baked white fish fillet casserole in fluffy golden egg omelette with roasted potato slices and fresh dill' },
+      { id: 'st_21', category: 'standalone', name: 'Блинчики со сгущенкой, сметаной, клубничным или шоколадным топпингом', weightLabel: '200/30 г', weight: 230, price: 200, kcal: 480, p: 11, f: 16, c: 72, noMayo: true, emoji: '🥞',
+        desc: 'Румяные тонкие блинчики с выбранным соусом или топпингом на выбор.',
+        wiki: 'Блины', commons: 'Russian blini pancakes sour cream', aiPrompt: 'Thin golden Russian blini crepes folded neatly with a small bowl of sour cream and condensed milk' },
+      { id: 'st_22', category: 'standalone', name: 'Оладьи со сметаной, сгущенкой, шоколадным или клубничным топпингом', weightLabel: '150/30 г', weight: 180, price: 210, kcal: 410, p: 9, f: 14, c: 61, noMayo: true, emoji: '🥞',
+        desc: 'Пышные домашние оладушки со сладким топпингом или сметаной на выбор.',
+        wiki: 'Оладьи', commons: 'Oladyi Russian pancakes', aiPrompt: 'Fluffy golden Russian oladyi thick pancakes stacked with a small bowl of sour cream and berry topping' },
+
+      // === ПЕРВЫЕ (3) ===
+      { id: 'sp_23', category: 'soups', name: 'Рассольник Ленинградский', noMayo: true, emoji: '🍲',
+        desc: 'Наваристый суп с перловкой, солёными огурцами и картофелем.',
+        wiki: 'Рассольник', commons: 'Rassolnik Russian soup', aiPrompt: 'Traditional Russian Rassolnik soup with pearl barley, sliced pickles, potatoes, carrots, a dollop of sour cream and fresh dill in a bowl',
+        variants: [
+          { key: '250', label: '250 г', weight: 250, price: 130, kcal: 145, p: 6, f: 5, c: 18 },
+          { key: '500', label: '500 г', weight: 500, price: 260, kcal: 290, p: 12, f: 10, c: 36 }
+        ]
+      },
+      { id: 'sp_24', category: 'soups', name: 'Суп гороховый с гренками', noMayo: true, emoji: '🥣',
+        desc: 'Сытный густой гороховый суп с хрустящими пшеничными гренками.',
+        wiki: 'Гороховый суп', commons: 'Pea soup croutons', aiPrompt: 'Rich golden split pea soup topped with crispy golden wheat bread croutons and fresh herbs in a bowl',
+        variants: [
+          { key: '250', label: '250/10 г', weight: 260, price: 130, kcal: 190, p: 10, f: 6, c: 24 },
+          { key: '500', label: '500/20 г', weight: 520, price: 260, kcal: 380, p: 20, f: 12, c: 48 }
+        ]
+      },
+      { id: 'sp_25', category: 'soups', name: 'Щи из щавеля с курой и сметаной', noMayo: true, emoji: '🍵',
+        desc: 'Лёгкий зелёный суп с приятной кислинкой щавеля, курицей и сметаной.',
+        wiki: 'Щавелевый суп', commons: 'Sorrel soup green borscht', aiPrompt: 'Vibrant Russian green sorrel soup (shchi) with tender chicken pieces, boiled egg half, a spoon of sour cream and fresh dill in a bowl',
+        variants: [
+          { key: '250', label: '250 г', weight: 250, price: 130, kcal: 135, p: 9, f: 6, c: 11 },
+          { key: '500', label: '500 г', weight: 500, price: 260, kcal: 270, p: 18, f: 12, c: 22 }
+        ]
+      },
+
+      // === САЛАТЫ И ЗАКУСКИ (34) ===
+      { id: 's_26', category: 'salads', name: 'Салат "Слоеный" рыбный', weightLabel: '100 г', weight: 100, price: 180, kcal: 210, p: 9, f: 16, c: 8, noMayo: false, emoji: '🥗',
+        desc: 'Сытный слоёный салат с рыбой, отварными овощами, яйцом и майонезом.',
+        wiki: null, commons: 'layered fish salad russian', aiPrompt: 'Russian layered fish salad with grated egg yolk, carrots, potatoes, mayonnaise and fresh dill' },
+      { id: 's_27', category: 'salads', name: 'Салат "Свежесть"', weightLabel: '130 г', weight: 130, price: 140, kcal: 85, p: 2, f: 5, c: 8, noMayo: true, emoji: '🥗',
+        desc: 'Хрустящий лёгкий салат из свежих огурцов, капусты/листовой зелени и овощей.',
+        wiki: null, commons: 'fresh cabbage cucumber salad', aiPrompt: 'Crisp fresh green salad with shredded cabbage, sliced cucumbers, dill and light oil dressing' },
+      { id: 's_28', category: 'salads', name: 'Рулетики из баклажанов с сыром', weightLabel: '100 г', weight: 100, price: 210, kcal: 235, p: 7, f: 20, c: 7, noMayo: false, emoji: '🍆',
+        desc: 'Обжаренные ломтики баклажанов с пикантной сырно-чесночной начинкой.',
+        wiki: null, commons: 'eggplant rolls cheese garlic', aiPrompt: 'Fried eggplant rolls stuffed with creamy garlic cheese filling and garnished with fresh parsley and walnut crumbs' },
+      { id: 's_29', category: 'salads', name: 'Салат из квашеной капусты', weightLabel: '100 г', weight: 100, price: 100, kcal: 65, p: 2, f: 4, c: 6, noMayo: true, emoji: '🥬',
+        desc: 'Хрустящая квашеная капуста с луком и ароматным растительным маслом.',
+        wiki: 'Квашеная капуста', commons: 'Sauerkraut salad Russian', aiPrompt: 'Crisp Russian sauerkraut salad with shredded carrot, onion rings, cranberries and glossy sunflower oil' },
+      { id: 's_30', category: 'salads', name: 'Винегрет', weightLabel: '100 г', weight: 100, price: 100, kcal: 115, p: 2, f: 7, c: 11, noMayo: true, emoji: '🥗',
+        desc: 'Классический овощной салат: свёкла, картофель, морковь, солёный огурец, горошек и масло.',
+        wiki: 'Винегрет', commons: 'Vinegret Russian beet salad', aiPrompt: 'Vibrant Russian Vinegret salad with diced crimson beetroot, potatoes, carrots, pickles, green peas and fresh herbs' },
+      { id: 's_31', category: 'salads', name: 'Винегрет с сельдью', weightLabel: '150 г', weight: 150, price: 130, kcal: 215, p: 9, f: 14, c: 14, noMayo: true, emoji: '🐟',
+        desc: 'Сытный винегрет с кусочками слабосолёной сельди.',
+        wiki: null, commons: 'beetroot herring salad', aiPrompt: 'Russian Vinegret beetroot vegetable salad topped with neat pieces of salted herring fillet and green onion' },
+      { id: 's_32', category: 'salads', name: 'Салат "Витаминный"', weightLabel: '100 г', weight: 100, price: 100, kcal: 75, p: 1, f: 5, c: 7, noMayo: true, emoji: '🥗',
+        desc: 'Свежая нашинкованная капуста с морковью, зеленью и лёгкой заправкой.',
+        wiki: null, commons: 'cabbage carrot salad coleslaw', aiPrompt: 'Fresh Russian Vitaminny salad with finely shredded white cabbage, bright orange grated carrot and herbs with oil dressing' },
+      { id: 's_33', category: 'salads', name: 'Заливное из говядины', weightLabel: '150 г', weight: 150, price: 260, kcal: 165, p: 24, f: 7, c: 2, noMayo: true, emoji: '🥩',
+        desc: 'Нежная отварная говядина в прозрачном мясном желе с морковью и зеленью — много белка и мало жира.',
+        wiki: 'Заливное', commons: 'Russian beef aspic zalivnoe', aiPrompt: 'Crystal-clear Russian beef aspic (zalivnoe) with tender beef slices, decorative carrot flowers and parsley leaf' },
+      { id: 's_34', category: 'salads', name: 'Коктейль молочный в ассортименте', weightLabel: '300 мл', weight: 300, price: 220, kcal: 320, p: 9, f: 11, c: 46, noMayo: true, emoji: '🥤',
+        desc: 'Прохладный взбитый молочный коктейль с мороженым и сиропом на выбор.',
+        wiki: 'Молочный коктейль', commons: 'vanilla strawberry milkshake glass', aiPrompt: 'Tall chilled glass of frothy vanilla milkshake with a paper straw on a wooden cafe table' },
+      { id: 's_35', category: 'salads', name: 'Мороженое развесное', weightLabel: '100 г', weight: 100, price: 220, kcal: 225, p: 4, f: 15, c: 20, noMayo: true, emoji: '🍨',
+        desc: 'Классический сливочный пломбир на развес.',
+        wiki: 'Мороженое', commons: 'vanilla ice cream scoop bowl', aiPrompt: 'Two creamy scoops of classic vanilla plombir ice cream in a small chilled glass bowl with a mint leaf' },
+      { id: 's_36', category: 'salads', name: 'Рулетики из ветчины с сыром', weightLabel: '150 г', weight: 150, price: 230, kcal: 345, p: 19, f: 28, c: 4, noMayo: false, emoji: '🍖',
+        desc: 'Ломтики ветчины с нежной сырно-чесночной начинкой.',
+        wiki: null, commons: 'ham cheese rolls appetizer', aiPrompt: 'Neat Russian ham rolls stuffed with creamy grated cheese and garlic filling, garnished with fresh dill' },
+      { id: 's_37', category: 'salads', name: 'Салат "Цезарь"', weightLabel: '150 г', weight: 150, price: 250, kcal: 285, p: 18, f: 18, c: 13, noMayo: false, emoji: '🥗',
+        desc: 'Листья салата, куриное филе, черри, сыр пармезан, хрустящие сухарики и соус Цезарь.',
+        wiki: 'Цезарь (салат)', commons: 'Caesar salad chicken', aiPrompt: 'Fresh Caesar salad with sliced grilled chicken breast, crisp romaine lettuce, cherry tomatoes, shaved parmesan, golden croutons and Caesar dressing' },
+      { id: 's_38', category: 'salads', name: 'Салат овощной с тунцом', weightLabel: '120 г', weight: 120, price: 230, kcal: 145, p: 15, f: 7, c: 6, noMayo: true, emoji: '🐟',
+        desc: 'Свежие овощи с консервированным тунцом — лёгкий белковый вариант.',
+        wiki: null, commons: 'tuna vegetable salad bowl', aiPrompt: 'Healthy fresh vegetable salad with flaked tuna, crisp lettuce, cherry tomatoes, cucumber and olive oil' },
+      { id: 's_39', category: 'salads', name: 'Салат "Гранатовый браслет"', weightLabel: '150 г', weight: 150, price: 190, kcal: 265, p: 11, f: 17, c: 17, noMayo: false, emoji: '🥗',
+        desc: 'Слоёный салат с курицей, свёклой, овощами, грецким орехом и зёрнами граната.',
+        wiki: 'Гранатовый браслет (салат)', commons: 'Pomegranate bracelet salad', aiPrompt: 'Festive Russian Pomegranate Bracelet layered salad shaped in a ring covered with glossy ruby pomegranate seeds' },
+      { id: 's_40', category: 'salads', name: 'Салат "Греческий"', weightLabel: '150 г', weight: 150, price: 210, kcal: 195, p: 6, f: 16, c: 7, noMayo: true, emoji: '🥗',
+        desc: 'Свежие томаты, огурцы, сладкий перец, маслины, красный лук, сыр фета и оливковое масло.',
+        wiki: 'Греческий салат', commons: 'Greek salad feta olives', aiPrompt: 'Classic Greek salad with ripe tomatoes, crisp cucumbers, bell pepper, black olives, red onion and feta cheese cubes drizzled with olive oil' },
+      { id: 's_41', category: 'salads', name: 'Салат "Самурай"', weightLabel: '120 г', weight: 120, price: 200, kcal: 245, p: 11, f: 18, c: 10, noMayo: false, emoji: '🥗',
+        desc: 'Сытный слоёный или мясной салат в столовом стиле с курицей/мясом, грибами, овощами и пикантной заправкой.',
+        wiki: null, commons: 'chicken carrot cucumber salad', aiPrompt: 'Hearty Russian cafe salad with shredded chicken, sautéed mushrooms, cucumber strips, spicy carrots and creamy dressing' },
+      { id: 's_42', category: 'salads', name: 'Салат "Мимоза"', weightLabel: '100 г', weight: 100, price: 220, kcal: 245, p: 9, f: 20, c: 7, noMayo: false, emoji: '🥗',
+        desc: 'Нежный слоёный салат с консервированной рыбой, яйцом, морковью, картофелем, сыром и майонезом.',
+        wiki: 'Мимоза (салат)', commons: 'Mimosa salad Russian', aiPrompt: 'Classic Russian Mimosa layered fish salad topped with fluffy grated bright yellow egg yolk and fresh dill sprig' },
+      { id: 's_43', category: 'salads', name: 'Салат "Мозаика" (овощи с растит.маслом)', weightLabel: '100 г', weight: 100, price: 95, kcal: 75, p: 1, f: 5, c: 6, noMayo: true, emoji: '🥗',
+        desc: 'Нарезка из свежих сезонных овощей с растительным маслом.',
+        wiki: null, commons: 'fresh tomato cucumber pepper salad', aiPrompt: 'Colorful fresh vegetable salad with diced tomatoes, cucumbers, sweet bell peppers and green herbs with vegetable oil' },
+      { id: 's_44', category: 'salads', name: 'Салат "Нежность"', weightLabel: '100 г', weight: 100, price: 140, kcal: 215, p: 12, f: 16, c: 5, noMayo: false, emoji: '🥗',
+        desc: 'Мягкий салат с курицей, яйцом, сыром/огурцом и майонезом.',
+        wiki: null, commons: 'chicken egg cheese cucumber salad', aiPrompt: 'Delicate Russian Nezhnost salad with shredded chicken, fresh cucumber, grated cheese, boiled egg and light mayo garnished with dill' },
+      { id: 's_45', category: 'salads', name: 'Салат "Оливье"', weightLabel: '100 г', weight: 100, price: 130, kcal: 205, p: 6, f: 16, c: 9, noMayo: false, emoji: '🥗',
+        desc: 'Классический оливье с колбасой, картофелем, яйцом, горошком, огурцом и майонезом.',
+        wiki: 'Оливье (салат)', commons: 'Olivier salad Russian', aiPrompt: 'Authentic Russian Olivier potato salad with finely diced sausage, carrots, pickles, green peas, egg and mayo garnished with dill' },
+      { id: 's_46', category: 'salads', name: 'Салат "Острый"', weightLabel: '100 г', weight: 100, price: 150, kcal: 210, p: 8, f: 16, c: 9, noMayo: false, emoji: '🥗',
+        desc: 'Пикантный сытный салат с чесноком/корейской морковью, мясом или сыром и острой заправкой.',
+        wiki: null, commons: 'korean carrot meat salad', aiPrompt: 'Spicy Russian cafe salad with shredded beef, bright orange Korean-style carrots, garlic and herbs' },
+      { id: 's_47', category: 'salads', name: 'Салат "Столичный" с курой', weightLabel: '100 г', weight: 100, price: 135, kcal: 195, p: 9, f: 14, c: 9, noMayo: false, emoji: '🥗',
+        desc: 'Вариация Оливье с отварной курицей вместо колбасы.',
+        wiki: 'Столичный (салат)', commons: 'Stolichny salad chicken', aiPrompt: 'Classic Russian Stolichny salad with diced boiled chicken breast, potatoes, carrots, green peas, pickles and mayo garnished with parsley' },
+      { id: 's_48', category: 'salads', name: 'Салат "Сырный"', weightLabel: '100 г', weight: 100, price: 130, kcal: 290, p: 13, f: 25, c: 3, noMayo: false, emoji: '🧀',
+        desc: 'Тёртый сыр с яйцом, чесноком и майонезом — очень сытный и плотный.',
+        wiki: null, commons: 'grated cheese garlic salad', aiPrompt: 'Creamy Russian garlic cheese salad with finely grated yellow cheese, boiled egg, mayo and fresh dill garnish' },
+      { id: 's_49', category: 'salads', name: 'Салат из куры с грибами', weightLabel: '100 г', weight: 100, price: 135, kcal: 210, p: 13, f: 16, c: 4, noMayo: false, emoji: '🍄',
+        desc: 'Отварная курица с обжаренными шампиньонами, яйцом/сыром и майонезом.',
+        wiki: null, commons: 'chicken mushroom salad', aiPrompt: 'Hearty Russian salad with tender chicken, sautéed golden champignon mushrooms, cheese and herbs' },
+      { id: 's_50', category: 'salads', name: 'Салат мясной "Восточный"', weightLabel: '150 г', weight: 150, price: 240, kcal: 295, p: 16, f: 22, c: 8, noMayo: false, emoji: '🥩',
+        desc: 'Сытный салат с говядиной, маринованным луком/редькой или овощами и пикантной заправкой.',
+        wiki: null, commons: 'beef bell pepper salad', aiPrompt: 'Hearty Russian beef salad with strips of boiled beef, pickled onions, vegetables and fresh herbs' },
+      { id: 's_51', category: 'salads', name: 'Салат Румяна', weightLabel: '100 г', weight: 100, price: 90, kcal: 115, p: 2, f: 7, c: 11, noMayo: true, emoji: '🥗',
+        desc: 'Лёгкий овощной салат со свёклой/морковью и чесноком или яблоком.',
+        wiki: null, commons: 'grated beetroot garlic salad', aiPrompt: 'Vibrant grated crimson beetroot and carrot salad with garlic and fresh parsley' },
+      { id: 's_52', category: 'salads', name: 'Салат "Крабовый"', weightLabel: '100 г', weight: 100, price: 120, kcal: 185, p: 6, f: 12, c: 13, noMayo: false, emoji: '🦀',
+        desc: 'Крабовые палочки, кукуруза, яйцо, свежий огурец, рис и майонез.',
+        wiki: 'Крабовый салат', commons: 'Crab stick corn salad', aiPrompt: 'Classic Russian crab stick salad with bright sweet corn, fresh diced cucumber, boiled egg and light mayo garnished with dill' },
+      { id: 's_53', category: 'salads', name: 'Селедка под шубой', weightLabel: '100 г', weight: 100, price: 120, kcal: 200, p: 6, f: 15, c: 10, noMayo: false, emoji: '🐟',
+        desc: 'Классический слоёный салат с сельдью, свёклой, картофелем, морковью и майонезом.',
+        wiki: 'Сельдь под шубой', commons: 'Dressed herring shuba salad', aiPrompt: 'Authentic Russian Herring Under a Fur Coat (Shuba) layered beetroot and herring salad slice showing colorful layers' },
+      { id: 's_54', category: 'salads', name: 'Сельдь по-русски', weightLabel: '100 г', weight: 100, price: 130, kcal: 225, p: 16, f: 17, c: 2, noMayo: true, emoji: '🐟',
+        desc: 'Филе слабосолёной сельди с кольцами маринованного лука и ароматным маслом.',
+        wiki: null, commons: 'pickled herring onion dill', aiPrompt: 'Neat slices of salted Russian herring fillet topped with thin red onion rings, fresh dill and glossy sunflower oil' },
+      { id: 's_55', category: 'salads', name: 'СОУСЫ: тар-тар, сметана, сгущенка, сацибели, розовый, топпинг', weightLabel: '30 г', weight: 30, price: 40, kcal: 95, p: 1, f: 7, c: 7, noMayo: true, emoji: '🥫',
+        desc: 'Дополнительный соус (тар-тар, сметана, сацибели, розовый) или сладкий топпинг (сгущёнка, шоколадный, клубничный) на выбор.',
+        wiki: 'Тартар (соус)', commons: 'dipping sauces small bowls', aiPrompt: 'Assortment of small ceramic dipping bowls with tartar sauce, sour cream and red tomato satsebeli sauce' },
+      { id: 's_56', category: 'salads', name: 'Цада с копченой колбасой', weightLabel: '100 г', weight: 100, price: 150, kcal: 265, p: 9, f: 22, c: 8, noMayo: false, emoji: '🥗',
+        desc: 'Сытный столовый салат с копчёной колбасой, свежими/маринованными овощами, кукурузой/сыром и майонезом.',
+        wiki: null, commons: 'smoked sausage cucumber cheese salad', aiPrompt: 'Hearty Russian cafe salad with julienned smoked sausage, fresh cucumber, sweet corn, grated cheese and mayo garnished with herbs' },
+      { id: 's_57', category: 'salads', name: 'Яйцо под майонезом с зеленым горошком', weightLabel: '40/40 г', weight: 80, price: 60, kcal: 145, p: 7, f: 11, c: 5, noMayo: false, emoji: '🥚',
+        desc: 'Половинка/целое отварное яйцо под майонезом с гарниром из зелёного горошка.',
+        wiki: null, commons: 'boiled egg mayonnaise green peas', aiPrompt: 'Classic Russian appetizer of boiled egg halves topped with a neat swirl of mayonnaise, fresh green peas and parsley leaf' },
+      { id: 's_58', category: 'salads', name: 'Салат - коктейль овощной с сыром', weightLabel: '150 г', weight: 150, price: 210, kcal: 215, p: 8, f: 16, c: 10, noMayo: false, emoji: '🥗',
+        desc: 'Слоёная подача свежих овощей с сыром и лёгким соусом.',
+        wiki: null, commons: 'layered vegetable cheese salad glass', aiPrompt: 'Fresh layered vegetable and grated cheese cocktail salad served in a clear glass bowl showing colorful layers of tomato, cucumber and cheese' },
+      { id: 's_59', category: 'salads', name: 'Печёночный торт', weightLabel: '150 г', weight: 150, price: 265, kcal: 320, p: 17, f: 23, c: 11, noMayo: false, emoji: '🍰',
+        desc: 'Сытная закуска из печёночных коржей с прослойкой из обжаренного лука, моркови и майонеза.',
+        wiki: 'Печёночный торт', commons: 'Russian liver cake', aiPrompt: 'Slice of traditional Russian savory liver cake (pechenochny tort) with neat layers of sautéed carrots, garlic mayo and fresh dill garnish' },
+
+      // === ЗАВТРАК ДО 11:30 (2) ===
+      { id: 'br_60', category: 'breakfast', name: 'Яичница с ветчиной', weightLabel: '180 г', weight: 180, price: 200, kcal: 330, p: 22, f: 26, c: 2, noMayo: true, emoji: '🍳',
+        desc: 'Горячая глазунья с подрумяненной ветчиной — готовится под заказ до 11:30.',
+        wiki: 'Яичница', commons: 'fried eggs ham breakfast', aiPrompt: 'Two sunny-side-up fried eggs with lightly browned ham slices and fresh green chives' },
+      { id: 'br_61', category: 'breakfast', name: 'Каша в ассортименте (овсяная, рисовая, пшённая)', weightLabel: '250 г', weight: 250, price: 200, kcal: 240, p: 7, f: 7, c: 37, noMayo: true, emoji: '🥣',
+        desc: 'Горячая молочная каша на выбор — готовится под заказ до 11:30.',
+        wiki: 'Овсяная каша', commons: 'oatmeal porridge butter', aiPrompt: 'Warm creamy milk oatmeal porridge with a melting pat of butter in a cozy ceramic bowl' }
+    ];
+
+    // =========================================================================
+    // 2. INDEXEDDB STORAGE (badis_ai_photos_v2)
+    // =========================================================================
+    const DB_NAME = 'badis_ai_photos_v2';
+    const DB_STORE = 'photos';
+    let photoCache = {}; // { [id]: { src, source: 'ai'|'wiki'|'commons', sizeBytes } }
+    let dbPromise = null;
+
+    function openPhotoDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+      return dbPromise;
+    }
+
+    async function loadAllCachedPhotos() {
+      const db = await openPhotoDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).getAll();
+          req.onsuccess = () => {
+            (req.result || []).forEach(rec => {
+              if (rec && rec.id && rec.src) {
+                photoCache[rec.id] = {
+                  src: rec.src,
+                  source: rec.source || 'wiki',
+                  sizeBytes: rec.sizeBytes || (rec.src.length * 0.75)
+                };
+              }
+            });
+            resolve();
+          };
+          req.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      });
+    }
+
+    async function savePhotoToDB(id, src, source) {
+      const sizeBytes = src.startsWith('data:') ? Math.round(src.length * 0.75) : src.length;
+      photoCache[id] = { src, source, sizeBytes };
+      updateHeaderAiBadge();
+      const db = await openPhotoDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put({ id, src, source, sizeBytes });
+      } catch (e) {}
+    }
+
+    async function deletePhotoFromDB(id) {
+      delete photoCache[id];
+      updateHeaderAiBadge();
+      const db = await openPhotoDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(id);
+      } catch (e) {}
+    }
+
+    function updateHeaderAiBadge() {
+      const aiCount = Object.values(photoCache).filter(x => x.source === 'ai').length;
+      const el = document.getElementById('headerAiBadge');
+      if (el) el.textContent = `${aiCount}/${MENU_DATA.length}`;
+    }
+
+    // =========================================================================
+    // 3. APP STATE (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'badis_app_state_v3';
+    const defaultState = {
+      category: 'all',
+      search: '',
+      filters: { highProtein: false, noMayo: false, under200: false, favorites: false, hideDisliked: false },
+      sort: 'default',
+      soupPortions: { sp_23: '250', sp_24: '250', sp_25: '250' },
+      tray: {},
+      likes: {},
+      dislikes: {},
+      notes: {}
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const p = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...p,
+          filters: { ...defaultState.filters, ...(p.filters || {}) },
+          soupPortions: { ...defaultState.soupPortions, ...(p.soupPortions || {}) }
+        };
+      } catch (e) { return structuredClone(defaultState); }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. PHOTO LOADING (WIKI + COMMONS) & GEMINI AI GENERATION
+    // =========================================================================
+    const photoStatus = {}; // 'loading'|'loaded'|'failed'|'generating'
+    const commonsQueue = [];
+    let commonsActive = 0;
+
+    function updateCardPhotoDOM(id) {
+      const slot = document.querySelector(`[data-photo-slot="${id}"]`);
+      if (!slot) return;
+      const entry = photoCache[id];
+      const status = photoStatus[id];
+      const item = MENU_DATA.find(x => x.id === id);
+
+      // Update source badge if exists
+      const srcBadge = document.querySelector(`[data-source-badge="${id}"]`);
+      if (srcBadge) {
+        if (entry && entry.source === 'ai') {
+          srcBadge.className = 'px-2 py-0.5 rounded-lg bg-terra-600/95 text-white text-[10px] font-bold shadow-xs';
+          srcBadge.textContent = '✨ AI';
+        } else if (entry && (entry.source === 'wiki' || entry.source === 'commons')) {
+          srcBadge.className = 'px-2 py-0.5 rounded-lg bg-black/50 text-white/90 text-[10px] font-semibold backdrop-blur-xs';
+          srcBadge.textContent = 'Wiki';
+        } else {
+          srcBadge.className = 'hidden';
+        }
+      }
+
+      if (status === 'generating') {
+        slot.innerHTML = `
+          <div class="w-full h-full skeleton-shimmer flex flex-col items-center justify-center gap-1.5 text-stone-700">
+            <div class="w-6 h-6 border-2 border-emeraldbrand-600 border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-[11px] font-bold bg-white/90 px-2.5 py-0.5 rounded-full shadow-xs">✨ Рисую AI-фото...</span>
+          </div>
+        `;
+        return;
+      }
+
+      if (entry && entry.src) {
+        slot.innerHTML = `
+          <img src="${entry.src}" alt="${item ? item.name : ''}" loading="lazy"
+            class="w-full h-full object-cover transition-opacity duration-300 opacity-0"
+            onload="this.classList.remove('opacity-0')"
+            onerror="handleImgError('${id}')" />
+        `;
+        return;
+      }
+
+      if (status === 'failed') {
+        slot.innerHTML = `
+          <div class="w-full h-full bg-gradient-to-br from-stone-100 via-amber-50/70 to-stone-200/70 flex flex-col items-center justify-center gap-1 text-stone-500">
+            <span class="text-4xl">${item ? item.emoji : '🍽️'}</span>
+            <span class="text-[10px] font-semibold text-stone-400">Нажми «✨ AI» для фото</span>
+          </div>
+        `;
+        return;
+      }
+
+      slot.innerHTML = `<div class="w-full h-full skeleton-shimmer"></div>`;
+    }
+
+    window.handleImgError = function(id) {
+      if (photoCache[id] && photoCache[id].source !== 'ai') {
+        deletePhotoFromDB(id);
+        photoStatus[id] = 'failed';
+        updateCardPhotoDOM(id);
+      }
+    };
+
+    async function fetchBatchFromRuWiki() {
+      const itemsWithWiki = MENU_DATA.filter(item => item.wiki && !photoCache[item.id]);
+      if (!itemsWithWiki.length) return;
+      const chunkSize = 35;
+      for (let i = 0; i < itemsWithWiki.length; i += chunkSize) {
+        const chunk = itemsWithWiki.slice(i, i + chunkSize);
+        const titles = chunk.map(x => x.wiki).join('|');
+        const url = `https://ru.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages&pithumbsize=600&redirects=1&format=json&origin=*`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const query = data.query || {};
+          const pages = query.pages || {};
+          const normMap = {}, redirMap = {}, titleToThumb = {};
+          (query.normalized || []).forEach(n => { normMap[n.from] = n.to; });
+          (query.redirects || []).forEach(r => { redirMap[r.from] = r.to; });
+          Object.values(pages).forEach(p => { if (p.thumbnail?.source) titleToThumb[p.title] = p.thumbnail.source; });
+
+          for (const item of chunk) {
+            if (photoCache[item.id]) continue;
+            let t = item.wiki;
+            if (normMap[t]) t = normMap[t];
+            if (redirMap[t]) t = redirMap[t];
+            if (titleToThumb[t]) {
+              await savePhotoToDB(item.id, titleToThumb[t], 'wiki');
+              photoStatus[item.id] = 'loaded';
+              updateCardPhotoDOM(item.id);
+            } else {
+              enqueueCommons(item);
+            }
+          }
+        } catch (e) { chunk.forEach(item => enqueueCommons(item)); }
+      }
+    }
+
+    function enqueueCommons(item, prioritize = false) {
+      if (photoCache[item.id] || photoStatus[item.id] === 'loaded' || photoStatus[item.id] === 'generating') return;
+      if (commonsQueue.some(x => x.id === item.id)) return;
+      if (prioritize) commonsQueue.unshift(item);
+      else commonsQueue.push(item);
+      processCommonsQueue();
+    }
+
+    async function processCommonsQueue() {
+      while (commonsActive < 4 && commonsQueue.length > 0) {
+        const item = commonsQueue.shift();
+        if (photoCache[item.id]) continue;
+        commonsActive++;
+        fetchOneFromCommons(item).finally(() => {
+          commonsActive--;
+          processCommonsQueue();
+        });
+      }
+    }
+
+    async function fetchOneFromCommons(item) {
+      const q = item.commons || item.name;
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=4&gsrsearch=${encodeURIComponent('filetype:bitmap ' + q)}&prop=imageinfo&iiprop=url|mime&iiurlwidth=600&format=json&origin=*`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        const valid = pages.find(p => {
+          const info = p.imageinfo?.[0];
+          const mime = (info?.mime || '').toLowerCase();
+          return info && (mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp') && (info.thumburl || info.url);
+        });
+        if (valid && !photoCache[item.id]) {
+          const info = valid.imageinfo[0];
+          await savePhotoToDB(item.id, info.thumburl || info.url, 'commons');
+          photoStatus[item.id] = 'loaded';
+          updateCardPhotoDOM(item.id);
+          return;
+        }
+      } catch (e) {}
+      if (!photoCache[item.id]) {
+        photoStatus[item.id] = 'failed';
+        updateCardPhotoDOM(item.id);
+      }
+    }
+
+    const photoObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.dataset.photoSlot;
+        const item = MENU_DATA.find(x => x.id === id);
+        if (item && !photoCache[id] && !item.wiki) enqueueCommons(item, true);
+      });
+    }, { rootMargin: '250px' });
+
+    // Gemini AI Generation with Canvas Compression (640x400 WebP/JPEG) + Retry
+    const apiKey = ""; // Provided by runtime
+
+    function compressBase64Image(dataUrl, targetW = 640, targetH = 400, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          // Center-crop to 16:10 (640x400)
+          const srcRatio = img.width / img.height;
+          const dstRatio = targetW / targetH;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (srcRatio > dstRatio) {
+            sw = img.height * dstRatio;
+            sx = (img.width - sw) / 2;
+          } else {
+            sh = img.width / dstRatio;
+            sy = (img.height - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          let out = canvas.toDataURL('image/webp', quality);
+          if (!out.startsWith('data:image/webp')) {
+            out = canvas.toDataURL('image/jpeg', quality);
+          }
+          resolve(out);
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    async function callGeminiImageWithRetry(prompt, retries = 2) {
+      const models = ['gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'];
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        for (const model of models) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt + STYLE_SUFFIX }] }],
+                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+              })
+            });
+            if (!res.ok) continue;
+            const result = await res.json();
+            const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+            if (part) {
+              const mime = part.inlineData.mimeType || 'image/png';
+              return `data:${mime};base64,${part.inlineData.data}`;
+            }
+          } catch (e) {}
+        }
+        if (attempt < retries) await sleep(1200 * (attempt + 1));
+      }
+      return null;
+    }
+
+    async function generateAiPhotoForDish(id, silent = false) {
+      const item = MENU_DATA.find(x => x.id === id);
+      if (!item || photoStatus[id] === 'generating') return null;
+
+      photoStatus[id] = 'generating';
+      updateCardPhotoDOM(id);
+
+      const rawDataUrl = await callGeminiImageWithRetry(item.aiPrompt);
+      if (rawDataUrl) {
+        const compressed = await compressBase64Image(rawDataUrl, 640, 400, 0.82);
+        await savePhotoToDB(id, compressed, 'ai');
+        photoStatus[id] = 'loaded';
+        updateCardPhotoDOM(id);
+        if (!silent) showToast(`✨ AI-фото сохранено: ${item.name}`, 'success');
+        return compressed;
+      } else {
+        photoStatus[id] = photoCache[id] ? 'loaded' : 'failed';
+        updateCardPhotoDOM(id);
+        if (!silent) showToast('Не удалось сгенерировать фото, попробуй позже', 'error');
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 5. HELPERS
+    // =========================================================================
+    function getItemStats(item) {
+      if (item.variants) {
+        const key = state.soupPortions[item.id] || '250';
+        const v = item.variants.find(x => x.key === key) || item.variants[0];
+        return { trayKey: `${item.id}__${v.key}`, weightLabel: v.label, weight: v.weight, price: v.price, kcal: v.kcal, p: v.p, f: v.f, c: v.c };
+      }
+      return { trayKey: item.id, weightLabel: item.weightLabel, weight: item.weight, price: item.price, kcal: item.kcal, p: item.p, f: item.f, c: item.c };
+    }
+
+    function parseTrayKey(trayKey) {
+      const [id, vKey] = trayKey.split('__');
+      const item = MENU_DATA.find(x => x.id === id);
+      if (!item) return null;
+      if (item.variants && vKey) {
+        const v = item.variants.find(x => x.key === vKey) || item.variants[0];
+        return { item, name: `${item.name} (${v.label})`, weight: v.weight, price: v.price, kcal: v.kcal, p: v.p, f: v.f, c: v.c };
+      }
+      return { item, name: item.name, weight: item.weight, price: item.price, kcal: item.kcal, p: item.p, f: item.f, c: item.c };
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-emeraldbrand-600 text-white' : 'bg-stone-900 text-white';
+      el.className = `${bg} px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg text-center animate-fade-in`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Заказ скопирован в буфер!', 'success');
+      } catch (e) { showToast('Не удалось скопировать', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 6. RENDER CATEGORIES, FILTERS & MENU CARDS
+    // =========================================================================
+    function renderCategories() {
+      const el = document.getElementById('categoryTabs');
+      el.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'all' ? MENU_DATA.length : MENU_DATA.filter(x => x.category === cat.id).length;
+        const active = state.category === cat.id;
+        return `
+          <button data-cat="${cat.id}" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 ${
+            active
+              ? 'bg-emeraldbrand-600 text-white shadow-xs'
+              : 'bg-white text-stone-700 border border-stone-200/90 hover:bg-stone-50'
+          }">
+            <span>${cat.label}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          saveState();
+          renderCategories();
+          renderMenu();
+        });
+      });
+    }
+
+    const FILTER_DEFS = [
+      { key: 'highProtein', label: '💪 Белок ≥ 15 г' },
+      { key: 'noMayo', label: '🥗 Без майонеза' },
+      { key: 'under200', label: '💰 До 200 ₽' },
+      { key: 'favorites', label: '👍 Любимые' },
+      { key: 'hideDisliked', label: '🙈 Скрыть 👎' }
+    ];
+
+    function renderFilters() {
+      const el = document.getElementById('filterChips');
+      el.innerHTML = FILTER_DEFS.map(f => {
+        const active = state.filters[f.key];
+        return `
+          <button data-filter="${f.key}" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition active:scale-95 ${
+            active
+              ? 'bg-emeraldbrand-600 border-emeraldbrand-600 text-white'
+              : 'bg-white border-stone-200/90 text-stone-700 hover:bg-stone-50'
+          }">${f.label}</button>
+        `;
+      }).join('');
+
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.filter;
+          state.filters[k] = !state.filters[k];
+          saveState();
+          renderFilters();
+          renderMenu();
+        });
+      });
+    }
+
+    function getFilteredMenu() {
+      const q = state.search.trim().toLowerCase();
+      let list = MENU_DATA.filter(item => {
+        if (state.category !== 'all' && item.category !== state.category) return false;
+        const st = getItemStats(item);
+        if (state.filters.highProtein && st.p < 15) return false;
+        if (state.filters.noMayo && !item.noMayo) return false;
+        if (state.filters.under200 && st.price > 200) return false;
+        if (state.filters.favorites && !state.likes[item.id]) return false;
+        if (state.filters.hideDisliked && state.dislikes[item.id]) return false;
+        if (q) {
+          const hay = `${item.name} ${item.desc} ${item.noMayo ? 'без майонеза' : 'майонез'} ${state.notes[item.id] || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.sort === 'price_asc') list.sort((a, b) => getItemStats(a).price - getItemStats(b).price);
+      else if (state.sort === 'price_desc') list.sort((a, b) => getItemStats(b).price - getItemStats(a).price);
+      else if (state.sort === 'protein_desc') list.sort((a, b) => getItemStats(b).p - getItemStats(a).p);
+      else if (state.sort === 'kcal_asc') list.sort((a, b) => getItemStats(a).kcal - getItemStats(b).kcal);
+      else if (state.sort === 'protein_value') {
+        list.sort((a, b) => {
+          const sa = getItemStats(a), sb = getItemStats(b);
+          const va = sa.price > 0 ? (sa.p / sa.price) * 100 : 0;
+          const vb = sb.price > 0 ? (sb.p / sb.price) * 100 : 0;
+          return vb - va;
+        });
+      }
+      return list;
+    }
+
+    function renderMenu() {
+      const list = getFilteredMenu();
+      const grid = document.getElementById('menuGrid');
+      const empty = document.getElementById('emptyState');
+      document.getElementById('resultsCount').textContent = `Показано: ${list.length} из ${MENU_DATA.length}`;
+
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(item => {
+        const st = getItemStats(item);
+        const qty = state.tray[st.trayKey] || 0;
+        const isLiked = !!state.likes[item.id];
+        const isDisliked = !!state.dislikes[item.id];
+        const isHighP = st.p >= 15;
+        const note = state.notes[item.id];
+
+        const soupToggle = item.variants ? `
+          <div class="grid grid-cols-2 gap-1.5 bg-[#F8F7F4] p-1 rounded-xl mt-2.5">
+            ${item.variants.map(v => {
+              const active = (state.soupPortions[item.id] || '250') === v.key;
+              return `
+                <button data-soup-id="${item.id}" data-soup-key="${v.key}" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
+                  active ? 'bg-white text-emeraldbrand-600 shadow-xs' : 'text-stone-500 hover:text-stone-800'
+                }">${v.label} (${v.price} ₽)</button>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <article class="bg-white rounded-[18px] card-shadow overflow-hidden flex flex-col transition ${isDisliked ? 'opacity-60' : ''}">
+            <!-- 16:10 Photo Banner -->
+            <div class="relative aspect-[16/10] w-full bg-stone-100 overflow-hidden select-none">
+              <div data-photo-slot="${item.id}" class="w-full h-full"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/35 to-transparent"></div>
+
+              <!-- Top-left category & protein badges -->
+              <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                <span class="px-2 py-0.5 rounded-lg bg-white/92 text-stone-800 text-[10px] font-bold backdrop-blur-xs shadow-xs">
+                  ${CAT_LABELS[item.category] || ''}
+                </span>
+                ${isHighP ? `<span class="px-2 py-0.5 rounded-lg bg-terra-600/95 text-white text-[10px] font-bold shadow-xs">💪 ${st.p}г Б</span>` : ''}
+              </div>
+
+              <!-- Top-right Like / Dislike -->
+              <div class="absolute top-2.5 right-2.5 flex items-center gap-1">
+                <button data-like="${item.id}" title="Любимое" class="w-8 h-8 rounded-full flex items-center justify-center text-xs shadow-xs backdrop-blur-xs transition active:scale-90 ${
+                  isLiked ? 'bg-emeraldbrand-600 text-white' : 'bg-white/90 text-stone-600 hover:bg-white'
+                }">👍</button>
+                <button data-dislike="${item.id}" title="Не брать" class="w-8 h-8 rounded-full flex items-center justify-center text-xs shadow-xs backdrop-blur-xs transition active:scale-90 ${
+                  isDisliked ? 'bg-stone-800 text-white' : 'bg-white/90 text-stone-600 hover:bg-white'
+                }">👎</button>
+              </div>
+
+              <!-- Bottom-left photo source badge (✨ AI / Wiki) -->
+              <div class="absolute bottom-2.5 left-2.5">
+                <span data-source-badge="${item.id}" class="hidden"></span>
+              </div>
+
+              <!-- Bottom-right AI generate button -->
+              <button data-ai-gen="${item.id}" title="Сгенерировать AI-фото" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/55 hover:bg-black/75 text-white text-[10px] font-bold backdrop-blur-xs transition active:scale-95">
+                ✨ AI
+              </button>
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-3.5 sm:p-4 flex-1 flex flex-col">
+              <div data-open-detail="${item.id}" class="cursor-pointer flex-1">
+                <h3 class="font-bold text-[15px] leading-snug text-stone-900">${item.name}</h3>
+                <p class="mt-1 text-xs text-stone-500 leading-relaxed line-clamp-2">${item.desc}</p>
+                ${note ? `<p class="mt-1.5 text-[11px] font-medium text-emeraldbrand-700 bg-emeraldbrand-50 px-2 py-1 rounded-lg truncate">📝 ${note}</p>` : ''}
+              </div>
+
+              ${soupToggle}
+
+              <!-- Compact КБЖУ Line -->
+              <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span class="px-2 py-0.5 rounded-lg bg-[#F8F7F4] text-stone-600">${st.weightLabel}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-[#F8F7F4] text-stone-700">
+                  <strong class="text-stone-900">${st.kcal} ккал</strong> • <span class="${isHighP ? 'text-emeraldbrand-600 font-bold' : ''}">Б:${st.p}</span> Ж:${st.f} У:${st.c}
+                </span>
+              </div>
+
+              <!-- Price & Tray Control -->
+              <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                <span class="text-lg font-extrabold text-stone-900">${st.price} ₽</span>
+                ${qty === 0 ? `
+                  <button data-add-tray="${st.trayKey}" class="px-4 py-2 rounded-xl bg-emeraldbrand-600 hover:bg-emeraldbrand-700 text-white text-xs font-bold active:scale-95 transition">
+                    + В поднос
+                  </button>
+                ` : `
+                  <div class="flex items-center gap-1 bg-emeraldbrand-50 border border-emeraldbrand-100 rounded-xl p-0.5">
+                    <button data-dec-tray="${st.trayKey}" class="w-8 h-8 rounded-lg bg-white text-emeraldbrand-700 font-bold text-base flex items-center justify-center active:scale-90 transition">−</button>
+                    <span class="w-6 text-center text-xs font-extrabold text-emeraldbrand-700">${qty}</span>
+                    <button data-add-tray="${st.trayKey}" class="w-8 h-8 rounded-lg bg-emeraldbrand-600 text-white font-bold text-base flex items-center justify-center active:scale-90 transition">+</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      list.forEach(item => {
+        updateCardPhotoDOM(item.id);
+        const slot = grid.querySelector(`[data-photo-slot="${item.id}"]`);
+        if (slot && !photoCache[item.id]) photoObserver.observe(slot);
+      });
+
+      attachCardListeners();
+    }
+
+    function attachCardListeners() {
+      const grid = document.getElementById('menuGrid');
+      grid.querySelectorAll('[data-soup-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.soupPortions[btn.dataset.soupId] = btn.dataset.soupKey;
+          saveState(); renderMenu();
+        });
+      });
+      grid.querySelectorAll('[data-add-tray]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.addTray;
+          state.tray[k] = (state.tray[k] || 0) + 1;
+          saveState(); renderMenu(); renderTrayBar();
+        });
+      });
+      grid.querySelectorAll('[data-dec-tray]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.decTray;
+          if (state.tray[k] > 1) state.tray[k]--;
+          else delete state.tray[k];
+          saveState(); renderMenu(); renderTrayBar();
+        });
+      });
+      grid.querySelectorAll('[data-like]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.like;
+          if (state.likes[id]) delete state.likes[id];
+          else { state.likes[id] = true; delete state.dislikes[id]; }
+          saveState(); renderMenu();
+        });
+      });
+      grid.querySelectorAll('[data-dislike]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.dislike;
+          if (state.dislikes[id]) delete state.dislikes[id];
+          else { state.dislikes[id] = true; delete state.likes[id]; }
+          saveState(); renderMenu();
+        });
+      });
+      grid.querySelectorAll('[data-ai-gen]').forEach(btn => {
+        btn.addEventListener('click', () => generateAiPhotoForDish(btn.dataset.aiGen));
+      });
+      grid.querySelectorAll('[data-open-detail]').forEach(el => {
+        el.addEventListener('click', () => openDetailModal(el.dataset.openDetail));
+      });
+    }
+
+    // =========================================================================
+    // 7. DISH DETAIL MODAL
+    // =========================================================================
+    const detailModal = document.getElementById('detailModal');
+    function openDetailModal(id) {
+      const item = MENU_DATA.find(x => x.id === id);
+      if (!item) return;
+      const st = getItemStats(item);
+      const entry = photoCache[id];
+      const note = state.notes[id] || '';
+      const proteinPer100Rub = st.price > 0 ? ((st.p / st.price) * 100).toFixed(1) : '0.0';
+      const isLiked = !!state.likes[id];
+      const isDisliked = !!state.dislikes[id];
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="relative aspect-[16/10] w-full bg-stone-100">
+          ${entry?.src
+            ? `<img src="${entry.src}" class="w-full h-full object-cover" />`
+            : `<div class="w-full h-full flex items-center justify-center text-5xl bg-stone-100">${item.emoji}</div>`
+          }
+          <button id="btnCloseDetail" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center font-bold backdrop-blur-xs">✕</button>
+          <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-white/92 text-stone-800 text-[11px] font-bold shadow-xs">${CAT_LABELS[item.category]}</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-lg font-extrabold text-stone-900 leading-tight">${item.name}</h3>
+              <span class="text-lg font-extrabold text-emeraldbrand-600 shrink-0">${st.price} ₽</span>
+            </div>
+            <p class="mt-1.5 text-xs text-stone-600 leading-relaxed">${item.desc}</p>
+          </div>
+
+          <!-- Full КБЖУ Breakdown -->
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-2xl bg-terra-50">
+              <div class="text-sm font-extrabold text-terra-700">${st.kcal}</div>
+              <div class="text-[10px] font-semibold text-terra-600">ккал</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-emeraldbrand-50">
+              <div class="text-sm font-extrabold text-emeraldbrand-700">${st.p} г</div>
+              <div class="text-[10px] font-semibold text-emeraldbrand-600">Белки</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#F8F7F4]">
+              <div class="text-sm font-extrabold text-stone-800">${st.f} г</div>
+              <div class="text-[10px] font-semibold text-stone-500">Жиры</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#F8F7F4]">
+              <div class="text-sm font-extrabold text-stone-800">${st.c} г</div>
+              <div class="text-[10px] font-semibold text-stone-500">Углеводы</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs bg-[#F8F7F4] px-3 py-2 rounded-xl">
+            <span class="text-stone-500 font-medium">Выгода по белку:</span>
+            <span class="font-extrabold text-emeraldbrand-700">${proteinPer100Rub} г белка на 100 ₽</span>
+          </div>
+
+          <!-- Like / Dislike -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnDetailLike" class="py-2 rounded-xl text-xs font-bold border transition ${isLiked ? 'bg-emeraldbrand-600 border-emeraldbrand-600 text-white' : 'bg-white border-stone-200 text-stone-700'}">
+              👍 Любимое
+            </button>
+            <button id="btnDetailDislike" class="py-2 rounded-xl text-xs font-bold border transition ${isDisliked ? 'bg-stone-800 border-stone-800 text-white' : 'bg-white border-stone-200 text-stone-700'}">
+              👎 Не брать
+            </button>
+          </div>
+
+          <!-- Personal Note -->
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">Личная заметка</label>
+            <textarea id="detailNoteInput" rows="2" placeholder="Например: отлично идёт с гречкой, сочная котлета..." class="w-full p-3 rounded-2xl bg-[#F8F7F4] border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-emeraldbrand-600">${note}</textarea>
+          </div>
+
+          <button id="btnDetailAi" class="w-full py-2.5 px-3 rounded-xl bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold active:scale-95 transition">
+            ✨ Сгенерировать / обновить AI-фото
+          </button>
+        </div>
+      `;
+
+      detailModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+      document.getElementById('btnDetailLike').addEventListener('click', () => {
+        if (state.likes[id]) delete state.likes[id];
+        else { state.likes[id] = true; delete state.dislikes[id]; }
+        saveState(); renderMenu(); openDetailModal(id);
+      });
+      document.getElementById('btnDetailDislike').addEventListener('click', () => {
+        if (state.dislikes[id]) delete state.dislikes[id];
+        else { state.dislikes[id] = true; delete state.likes[id]; }
+        saveState(); renderMenu(); openDetailModal(id);
+      });
+      document.getElementById('detailNoteInput').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (val) state.notes[id] = val; else delete state.notes[id];
+        saveState(); renderMenu();
+      });
+      document.getElementById('btnDetailAi').addEventListener('click', async () => {
+        closeDetailModal();
+        await generateAiPhotoForDish(id);
+      });
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    document.getElementById('detailBackdrop').addEventListener('click', closeDetailModal);
+
+    // =========================================================================
+    // 8. TRAY, SMART GARNISH PAIRING HINT & RANDOM LUNCH
+    // =========================================================================
+    function getTrayTotals() {
+      let count = 0, price = 0, kcal = 0, p = 0, f = 0, c = 0, weight = 0;
+      let hasGarnishMain = false, hasGarnish = false;
+      const items = [];
+      for (const [key, qty] of Object.entries(state.tray)) {
+        if (qty <= 0) continue;
+        const parsed = parseTrayKey(key);
+        if (!parsed) continue;
+        count += qty;
+        price += parsed.price * qty;
+        kcal += parsed.kcal * qty;
+        p += parsed.p * qty;
+        f += parsed.f * qty;
+        c += parsed.c * qty;
+        weight += parsed.weight * qty;
+        if (parsed.item.category === 'garnish_main') hasGarnishMain = true;
+        if (parsed.item.category === 'garnish') hasGarnish = true;
+        items.push({ key, qty, ...parsed });
+      }
+      return { count, price, kcal, p, f, c, weight, items, needsGarnish: hasGarnishMain && !hasGarnish };
+    }
+
+    function switchToGarnishTab() {
+      state.category = 'garnish';
+      saveState();
+      closeTrayModal();
+      renderCategories();
+      renderMenu();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('btnGoToGarnish').addEventListener('click', switchToGarnishTab);
+    document.getElementById('btnDrawerGoGarnish').addEventListener('click', switchToGarnishTab);
+
+    function renderTrayBar() {
+      const t = getTrayTotals();
+      const hintBar = document.getElementById('garnishHintBar');
+      if (t.needsGarnish && state.category !== 'garnish') hintBar.classList.remove('hidden');
+      else hintBar.classList.add('hidden');
+
+      const bar = document.getElementById('stickyTrayBar');
+      if (t.count === 0) {
+        bar.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-stone-900">Мой поднос пуст</div>
+            <div class="text-[11px] text-stone-500">Выбирай блюда или собери обед до 500 ₽</div>
+          </div>
+          <button id="btnBarOpenTray" class="shrink-0 px-3.5 py-2 rounded-xl bg-[#F8F7F4] border border-stone-200 text-xs font-bold text-stone-800 hover:bg-stone-100 active:scale-95 transition">
+            Смотреть
+          </button>
+        `;
+      } else {
+        bar.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-stone-900 truncate">
+              Поднос · ${t.count} шт · <span class="text-emeraldbrand-600">${t.price} ₽</span>
+            </div>
+            <div class="text-[11px] text-stone-500 font-medium truncate">
+              ${t.kcal} ккал · Б:${t.p}г · Ж:${t.f}г · У:${t.c}г
+            </div>
+          </div>
+          <button id="btnBarOpenTray" class="shrink-0 px-4 py-2 rounded-xl bg-emeraldbrand-600 hover:bg-emeraldbrand-700 text-white text-xs font-bold active:scale-95 transition">
+            Смотреть
+          </button>
+        `;
+      }
+      document.getElementById('btnBarOpenTray').addEventListener('click', openTrayModal);
+    }
+
+    const trayModal = document.getElementById('trayModal');
+    function openTrayModal() {
+      renderTrayModal();
+      trayModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeTrayModal() {
+      trayModal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    document.getElementById('btnCloseTray').addEventListener('click', closeTrayModal);
+    document.getElementById('trayBackdrop').addEventListener('click', closeTrayModal);
+
+    function renderTrayModal() {
+      const t = getTrayTotals();
+      document.getElementById('trayWeightLabel').textContent = `Общий вес: ${t.weight} г`;
+      document.getElementById('trayTotalPrice').textContent = `${t.price} ₽`;
+      document.getElementById('trayTotalKcal').textContent = `${t.kcal} ккал`;
+      document.getElementById('trayTotalP').textContent = t.p;
+      document.getElementById('trayTotalF').textContent = t.f;
+      document.getElementById('trayTotalC').textContent = t.c;
+
+      document.getElementById('drawerGarnishHint').classList.toggle('hidden', !t.needsGarnish);
+
+      const calP = t.p * 4, calF = t.f * 9, calC = t.c * 4;
+      const sum = calP + calF + calC;
+      const pP = sum ? Math.round((calP / sum) * 100) : 0;
+      const pF = sum ? Math.round((calF / sum) * 100) : 0;
+      const pC = sum ? Math.max(0, 100 - pP - pF) : 0;
+      document.getElementById('barP').style.width = `${pP}%`;
+      document.getElementById('barF').style.width = `${pF}%`;
+      document.getElementById('barC').style.width = `${pC}%`;
+      document.getElementById('macroPctLabel').innerHTML = `<span>Белки ${pP}%</span><span>Жиры ${pF}%</span><span>Углеводы ${pC}%</span>`;
+
+      const listEl = document.getElementById('trayItemsList');
+      if (!t.items.length) {
+        listEl.innerHTML = `<div class="text-center py-8 text-stone-400 text-xs">Поднос пустой. Добавь блюда из меню или собери обед кнопкой ниже!</div>`;
+        return;
+      }
+      listEl.innerHTML = t.items.map(it => `
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#F8F7F4]">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-stone-900 truncate">${it.name}</div>
+            <div class="text-[11px] text-stone-500 mt-0.5">${it.price * it.qty} ₽ · ${it.kcal * it.qty} ккал (Б ${it.p * it.qty}г)</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-m-dec="${it.key}" class="w-7 h-7 rounded-lg bg-white border border-stone-200 font-bold text-sm flex items-center justify-center">−</button>
+            <span class="w-5 text-center text-xs font-extrabold">${it.qty}</span>
+            <button data-m-inc="${it.key}" class="w-7 h-7 rounded-lg bg-emeraldbrand-600 text-white font-bold text-sm flex items-center justify-center">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-m-inc]').forEach(b => b.addEventListener('click', () => {
+        state.tray[b.dataset.mInc] = (state.tray[b.dataset.mInc] || 0) + 1;
+        saveState(); renderTrayModal(); renderTrayBar(); renderMenu();
+      }));
+      listEl.querySelectorAll('[data-m-dec]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.mDec;
+        if (state.tray[k] > 1) state.tray[k]--; else delete state.tray[k];
+        saveState(); renderTrayModal(); renderTrayBar(); renderMenu();
+      }));
+    }
+
+    document.getElementById('btnClearTray').addEventListener('click', () => {
+      state.tray = {};
+      saveState(); renderTrayModal(); renderTrayBar(); renderMenu();
+      showToast('Поднос очищен');
+    });
+
+    document.getElementById('btnCopyOrder').addEventListener('click', () => {
+      const t = getTrayTotals();
+      if (!t.count) return showToast('Сначала добавь блюда в поднос', 'error');
+      const lines = [
+        '🍽️ Заказ в Кафе «БАДИС»:',
+        ...t.items.map(it => `• ${it.name} × ${it.qty} — ${it.price * it.qty} ₽`),
+        '',
+        `Итого: ${t.price} ₽ (${t.weight} г)`,
+        `КБЖУ: ~${t.kcal} ккал (Б ${t.p} / Ж ${t.f} / У ${t.c})`
+      ];
+      copyText(lines.join('\n'));
+    });
+
+    // Smart Lunch Builder <= 500 ₽: (garnish_main + garnish) OR (standalone) + soup/salad
+    document.getElementById('btnRandomLunch').addEventListener('click', () => {
+      const ok = x => !state.dislikes[x.id];
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      const newTray = {};
+      let sum = 0;
+
+      const useStandalone = Math.random() < 0.35;
+      if (useStandalone) {
+        const stList = MENU_DATA.filter(x => x.category === 'standalone' && x.price <= 390 && ok(x));
+        const st = pick(stList);
+        if (st) { newTray[st.id] = 1; sum += st.price; }
+      } else {
+        const mains = MENU_DATA.filter(x => x.category === 'garnish_main' && x.price <= 270 && ok(x));
+        const garnishes = MENU_DATA.filter(x => x.category === 'garnish' && x.price <= 115 && ok(x));
+        const m = pick(mains);
+        if (m) { newTray[m.id] = 1; sum += m.price; }
+        const g = pick(garnishes);
+        if (g && sum + g.price <= 500) { newTray[g.id] = 1; sum += g.price; }
+      }
+
+      // Add soup (250g = 130₽) or salad within remaining budget
+      const soups = MENU_DATA.filter(x => x.category === 'soups' && ok(x));
+      const salads = MENU_DATA.filter(x => x.category === 'salads' && x.price <= (500 - sum) && x.price >= 90 && ok(x));
+      if (Math.random() < 0.5 && soups.length && sum + 130 <= 500) {
+        const sp = pick(soups);
+        newTray[`${sp.id}__250`] = 1; sum += 130;
+      } else if (salads.length) {
+        const sal = pick(salads);
+        newTray[sal.id] = 1; sum += sal.price;
+      }
+
+      state.tray = newTray;
+      saveState(); renderTrayModal(); renderTrayBar(); renderMenu();
+      showToast(`Собран сытный обед на ${sum} ₽!`, 'success');
+    });
+
+    // =========================================================================
+    // 9. BATCH AI PHOTO GENERATOR & JSON BACKUP
+    // =========================================================================
+    const aiModal = document.getElementById('aiModal');
+    let aiBatchStop = false;
+    let aiBatchRunning = false;
+
+    function updateAiModalStats() {
+      const aiEntries = Object.values(photoCache).filter(x => x.source === 'ai');
+      const totalBytes = Object.values(photoCache).reduce((acc, x) => acc + (x.sizeBytes || 0), 0);
+      document.getElementById('aiStatAi').textContent = aiEntries.length;
+      document.getElementById('aiStatSize').textContent = `${(totalBytes / (1024 * 1024)).toFixed(2)} МБ`;
+
+      const catObj = CATEGORIES.find(c => c.id === state.category) || CATEGORIES[0];
+      const catItems = state.category === 'all' ? MENU_DATA : MENU_DATA.filter(x => x.category === state.category);
+      const catMissing = catItems.filter(x => !photoCache[x.id] || photoCache[x.id].source !== 'ai');
+      const allMissing = MENU_DATA.filter(x => !photoCache[x.id] || photoCache[x.id].source !== 'ai');
+
+      document.getElementById('lblGenCurCat').textContent = `✨ «${catObj.label}» без AI-фото (${catMissing.length} шт)`;
+      document.getElementById('lblGenMissingAll').textContent = `🚀 Догенерировать все недостающие (${allMissing.length} шт)`;
+      document.getElementById('lblRegenCurCat').textContent = `🔄 Перегенерировать «${catObj.label}» (${catItems.length} шт)`;
+    }
+
+    document.getElementById('btnOpenAiModal').addEventListener('click', () => {
+      updateAiModalStats();
+      aiModal.classList.remove('hidden');
+    });
+    function closeAiModal() { aiModal.classList.add('hidden'); }
+    document.getElementById('btnCloseAiModal').addEventListener('click', closeAiModal);
+    document.getElementById('aiBackdrop').addEventListener('click', closeAiModal);
+
+    async function runBatchAi(targetItems) {
+      if (aiBatchRunning) return;
+      if (!targetItems.length) return showToast('Все выбранные блюда уже с AI-фото!', 'success');
+
+      aiBatchRunning = true;
+      aiBatchStop = false;
+
+      const wrap = document.getElementById('aiProgressWrap');
+      const bar = document.getElementById('aiProgressBar');
+      const cnt = document.getElementById('aiProgressCount');
+      const pct = document.getElementById('aiProgressPct');
+      const nameEl = document.getElementById('aiProgressName');
+      const preview = document.getElementById('aiLivePreview');
+      const btnStop = document.getElementById('btnStopAi');
+
+      wrap.classList.remove('hidden');
+      btnStop.classList.remove('hidden');
+      bar.style.width = '0%';
+
+      let done = 0;
+      for (const item of targetItems) {
+        if (aiBatchStop) break;
+        cnt.textContent = `Сгенерировано ${done} из ${targetItems.length}`;
+        nameEl.textContent = `Рисую: ${item.name}`;
+        const dataUrl = await generateAiPhotoForDish(item.id, true);
+        done++;
+        if (dataUrl) {
+          preview.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+        }
+        const p = Math.round((done / targetItems.length) * 100);
+        bar.style.width = `${p}%`;
+        cnt.textContent = `Сгенерировано ${done} из ${targetItems.length}`;
+        pct.textContent = `${p}%`;
+        updateAiModalStats();
+
+        if (!aiBatchStop && done < targetItems.length) {
+          await sleep(900); // Gentle pacing to avoid rate limits
+        }
+      }
+
+      aiBatchRunning = false;
+      btnStop.classList.add('hidden');
+      nameEl.textContent = aiBatchStop ? 'Остановлено (готовое сохранено)' : 'Пакетная генерация завершена!';
+      showToast(aiBatchStop ? 'Генерация на паузе' : `Готово! Сохранено AI-фото: ${done}`, 'success');
+    }
+
+    document.getElementById('btnGenCurCat').addEventListener('click', () => {
+      const catItems = state.category === 'all' ? MENU_DATA : MENU_DATA.filter(x => x.category === state.category);
+      const missing = catItems.filter(x => !photoCache[x.id] || photoCache[x.id].source !== 'ai');
+      runBatchAi(missing);
+    });
+
+    document.getElementById('btnGenMissingAll').addEventListener('click', () => {
+      const missing = MENU_DATA.filter(x => !photoCache[x.id] || photoCache[x.id].source !== 'ai');
+      runBatchAi(missing);
+    });
+
+    document.getElementById('btnRegenCurCat').addEventListener('click', () => {
+      const catItems = state.category === 'all' ? MENU_DATA : MENU_DATA.filter(x => x.category === state.category);
+      runBatchAi(catItems);
+    });
+
+    document.getElementById('btnStopAi').addEventListener('click', () => { aiBatchStop = true; });
+
+    // Export Backup (AI photos + likes/dislikes/notes)
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const aiPhotosOnly = {};
+      for (const [id, rec] of Object.entries(photoCache)) {
+        if (rec.source === 'ai') aiPhotosOnly[id] = rec.src;
+      }
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        likes: state.likes,
+        dislikes: state.dislikes,
+        notes: state.notes,
+        aiPhotos: aiPhotosOnly
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `badis-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Бэкап скачан (${Object.keys(aiPhotosOnly).length} AI-фото)`, 'success');
+    });
+
+    // Import Backup
+    document.getElementById('inputImportBackup').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.likes) state.likes = { ...state.likes, ...data.likes };
+        if (data.dislikes) state.dislikes = { ...state.dislikes, ...data.dislikes };
+        if (data.notes) state.notes = { ...state.notes, ...data.notes };
+        saveState();
+
+        let importedCount = 0;
+        if (data.aiPhotos && typeof data.aiPhotos === 'object') {
+          for (const [id, src] of Object.entries(data.aiPhotos)) {
+            if (typeof src === 'string' && src.startsWith('data:image/')) {
+              await savePhotoToDB(id, src, 'ai');
+              photoStatus[id] = 'loaded';
+              importedCount++;
+            }
+          }
+        }
+        updateAiModalStats();
+        renderMenu();
+        showToast(`Импортировано AI-фото: ${importedCount}`, 'success');
+      } catch (err) {
+        showToast('Ошибка чтения файла бэкапа', 'error');
+      }
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 10. SEARCH, SORT & RESET
+    // =========================================================================
+    const searchInput = document.getElementById('searchInput');
+    const clearSearch = document.getElementById('clearSearch');
+    searchInput.value = state.search;
+    if (state.search) clearSearch.classList.remove('hidden');
+
+    searchInput.addEventListener('input', () => {
+      state.search = searchInput.value;
+      clearSearch.classList.toggle('hidden', !state.search);
+      saveState(); renderMenu();
+    });
+    clearSearch.addEventListener('click', () => {
+      state.search = ''; searchInput.value = '';
+      clearSearch.classList.add('hidden');
+      saveState(); renderMenu();
+    });
+
+    const sortSelect = document.getElementById('sortSelect');
+    sortSelect.value = state.sort;
+    sortSelect.addEventListener('change', () => {
+      state.sort = sortSelect.value;
+      saveState(); renderMenu();
+    });
+
+    document.getElementById('btnResetFilters').addEventListener('click', () => {
+      state.category = 'all';
+      state.search = ''; searchInput.value = ''; clearSearch.classList.add('hidden');
+      state.filters = { highProtein: false, noMayo: false, under200: false, favorites: false, hideDisliked: false };
+      state.sort = 'default'; sortSelect.value = 'default';
+      saveState(); renderCategories(); renderFilters(); renderMenu();
+    });
+
+    // =========================================================================
+    // 11. INIT
+    // =========================================================================
+    (async function init() {
+      await loadAllCachedPhotos();
+      updateHeaderAiBadge();
+      renderCategories();
+      renderFilters();
+      renderMenu();
+      renderTrayBar();
+
+      // Load Wikipedia/Commons fallback photos for items without cached photos
+      fetchBatchFromRuWiki();
+      MENU_DATA.forEach(item => {
+        if (!photoCache[item.id] && !item.wiki) enqueueCommons(item);
+      });
+    })();
+  </script>
+</body>
+</html>
